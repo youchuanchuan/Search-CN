@@ -1,4 +1,4 @@
-name: Build Search-CN
+name: Build Search-CN DMG
 
 on:
   workflow_dispatch: # 仅保留手动触发
@@ -23,8 +23,26 @@ jobs:
           chmod +x build.sh
           ./build.sh
 
-      - name: Upload Built App
+      # 1. 给 App 做临时签名，防止打开时提示“已损坏”
+      - name: Ad-hoc Sign App
+        run: |
+          codesign --force --deep --sign - build/Search.app
+
+      # 2. 准备 DMG 内部的文件结构（放入 App 和 Applications 快捷方式）
+      - name: Prepare DMG Structure
+        run: |
+          mkdir -p build/dmg
+          cp -R build/Search.app build/dmg/
+          ln -s /Applications build/dmg/Applications
+
+      # 3. 调用 macOS 自带的工具打包成 DMG
+      - name: Create DMG
+        run: |
+          hdiutil create -volname "Search" -srcfolder build/dmg -ov -format UDZO build/Search-CN.dmg
+
+      # 4. 上传最终的 DMG 文件
+      - name: Upload DMG Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Search-CN-App
-          path: build/Search.app
+          name: Search-CN-DMG
+          path: build/Search-CN.dmg
