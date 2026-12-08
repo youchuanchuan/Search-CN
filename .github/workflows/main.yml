@@ -1,41 +1,17 @@
-name: Auto Sync & Build Search-CN
+name: Build Search-CN
 
 on:
-  schedule:
-    - cron: '0 0 * * 1'  # 每周一 UTC 0点自动运行
-  workflow_dispatch:      # 允许手动触发
+  workflow_dispatch: # 仅保留手动触发
 
 permissions:
-  contents: write          # 需要写权限来推送同步后的代码
+  contents: write
 
 jobs:
-  sync:
-    runs-on: ubuntu-latest
-    if: github.event.repository.fork == true
-    steps:
-      - name: Checkout Fork
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Sync Upstream
-        run: |
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
-          git remote add upstream https://github.com/driceroland/Search.git
-          git fetch upstream
-          git merge upstream/main --no-edit
-          git push origin main
-
   build:
-    needs: sync
-    runs-on: macos-latest    # 使用最新的 macOS 环境
+    runs-on: macos-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        with:
-          ref: main          # 确保拉取的是同步后的最新代码
 
       - name: Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -43,10 +19,12 @@ jobs:
           xcode-version: latest-stable
 
       - name: Build Search.app
-        run: ./build.sh       # 执行项目自带的构建脚本
+        run: |
+          chmod +x build.sh
+          ./build.sh
 
       - name: Upload Built App
         uses: actions/upload-artifact@v4
         with:
           name: Search-CN-App
-          path: build/Search.app  # 构建产物路径
+          path: build/Search.app
